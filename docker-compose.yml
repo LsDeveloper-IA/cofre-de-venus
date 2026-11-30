@@ -1,0 +1,53 @@
+# Finanças — 3 containers isolados numa rede própria.
+# A entrada pública é o Cloudflare Tunnel → serviço "web" (nginx), que
+# serve o PWA e repassa /api para a API. Nenhuma porta fica aberta na VM.
+name: financas
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: financas
+      POSTGRES_USER: financas_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?defina no .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financas_admin -d financas"]
+      interval: 10s
+      retries: 5
+    networks: [internal]
+
+  api:
+    build: { context: ., dockerfile: api/Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_ADMIN_URL: postgres://financas_admin:${DB_ADMIN_PASSWORD}@db:5432/financas
+      DATABASE_URL: postgres://financas_api:${DB_API_PASSWORD:?defina no .env}@db:5432/financas
+      AUTH_SECRET: ${AUTH_SECRET:?defina no .env}
+      PUBLIC_URL: ${PUBLIC_URL:?defina no .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    networks: [internal]
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on: [api]
+    networks: [internal, tunnel]
+    # Para cloudflared instalado direto no host (não em container), descomente:
+    # ports: ["127.0.0.1:${WEB_PORT:-8083}:80"]
+
+volumes:
+  db-data:
+
+networks:
+  internal:
+  # Rede onde já roda o seu container cloudflared (a mesma dos outros apps).
+  # Crie uma vez com:  docker network create tunnel
+  tunnel:
+    external: true
+    name: ${TUNNEL_NETWORK:-tunnel}

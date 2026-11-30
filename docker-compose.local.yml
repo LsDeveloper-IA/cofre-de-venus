@@ -1,0 +1,15 @@
+# Teste local (Mac com OrbStack/Docker Desktop), sem Cloudflare Tunnel:
+#   docker compose --env-file .env.local -f docker-compose.yml -f docker-compose.local.yml up --build
+# Abre em http://localhost:8080
+services:
+  web:
+    ports: ["8080:80"]
+  db:
+    # acesso ao banco pelo DbGate/DBeaver: localhost:5433, usuário financas_admin
+    ports: ["127.0.0.1:5433:5432"]
+
+networks:
+  # no Mac não existe a rede do túnel; cria uma local no lugar
+  tunnel:
+    external: false
+    name: financas-local
