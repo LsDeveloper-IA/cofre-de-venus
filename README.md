@@ -9,45 +9,51 @@ api/   Node + Hono + Better Auth (e-mail/senha e, opcional, Google)
 db/    migrations SQL (Postgres 16) — aplicadas automaticamente no start da API
 ```
 
-## Deploy na VM (Docker + Cloudflare Tunnel)
+## Deploy na VM (Docker + Cloudflare Tunnel próprio)
 
 ```
-Cloudflare ──tunnel──► cloudflared ──(rede "tunnel")──► web:80 (nginx)
-                                                         ├─ /        → PWA
-                                                         └─ /api/*   → api:3000 ──► db:5432
+Cloudflare ──túnel──► cloudflared ──► web:80 (nginx)
+                     (rede interna)    ├─ /        → PWA
+                                       └─ /api/*   → api:3000 ──► db:5432
 ```
 
-Nenhuma porta fica aberta na VM. `db` e `api` ficam só na rede interna do projeto; apenas o `web`
-entra na rede do túnel.
+Tudo numa rede interna do projeto, com túnel próprio. Nenhuma porta fica aberta na VM.
 
-1. **Rede do túnel** (uma vez, se o seu cloudflared ainda não estiver numa rede nomeada):
-   ```bash
-   docker network create tunnel
-   docker network connect tunnel <container-do-cloudflared>
-   ```
-   Se o cloudflared roda **direto no host**, descomente `ports:` do serviço `web` no
-   `docker-compose.yml` e aponte o túnel para `http://localhost:8083`.
+1. **Túnel** — Cloudflare Zero Trust → Networks → Tunnels → *Create a tunnel* → Cloudflared →
+   escolha *Docker* e copie só o token (a parte depois de `--token`).
+   Em *Public Hostname*: subdomínio `financas`, seu domínio, Service `HTTP`, URL `web:80`.
 
-2. **Segredos:**
+2. **Código** (deploy key só de leitura, configurada no `~/.ssh/config` como `github-cofre`):
    ```bash
-   cp .env.example .env
-   openssl rand -base64 32   # use para AUTH_SECRET e as duas senhas do banco
+   sudo mkdir -p /opt/cofre-de-venus && sudo chown $USER:$USER /opt/cofre-de-venus
+   git clone git@github-cofre:LsDeveloper-IA/cofre-de-venus.git /opt/cofre-de-venus
+   cd /opt/cofre-de-venus
    ```
 
-3. **Subir:**
+3. **Segredos:**
+   ```bash
+   cat > .env <<EOF
+   PUBLIC_URL=https://financas.seudominio.com.br
+   DB_ADMIN_PASSWORD=$(openssl rand -hex 24)
+   DB_API_PASSWORD=$(openssl rand -hex 24)
+   AUTH_SECRET=$(openssl rand -base64 32)
+   TUNNEL_TOKEN=cole-o-token-aqui
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
+   EOF
+   chmod 600 .env && nano .env
+   ```
+   O `PUBLIC_URL` tem que ser exatamente o endereço do Public Hostname, senão o login recusa.
+
+4. **Subir:**
    ```bash
    docker compose up -d --build
-   docker compose logs -f api   # deve mostrar "[migrate] ok" e "[api] ouvindo na porta 3000"
+   docker compose logs -f api cloudflared   # "[migrate] ok" e "Registered tunnel connection"
    ```
 
-4. **Cloudflare** → Zero Trust → Networks → Tunnels → seu túnel → *Public Hostname*:
-   - Subdomínio: `financas` · Domínio: o seu
-   - Service: `HTTP` · URL: `financas-web-1:80` (nome do container; confira com `docker ps`)
-
-   O `PUBLIC_URL` do `.env` tem que ser exatamente esse endereço (`https://financas.seudominio...`),
-   senão o login recusa a origem.
-
 5. Abra no celular → Compartilhar → **Adicionar à Tela de Início**.
+
+**Atualizar depois:** `git pull && docker compose up -d --build`
 
 ### Login com Google (opcional)
 Google Cloud Console → APIs e serviços → Credenciais → ID do cliente OAuth (Aplicativo da Web):
