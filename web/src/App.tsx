@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconHome, IconPeople, IconPlus, IconWallet } from './components/icons'
+import { IconHome, IconList, IconPeople, IconPlus, IconWallet } from './components/icons'
 import { StarMark } from './components/Logo'
 import { StoreProvider, useStore } from './data/store'
 import { AccountForm } from './screens/AccountForm'
@@ -10,10 +10,11 @@ import { Login } from './screens/Login'
 import { NewEntry } from './screens/NewEntry'
 import { People } from './screens/People'
 import { Settings } from './screens/Settings'
+import { Transactions } from './screens/Transactions'
 import { SharedPage } from './screens/SharedPage'
 import './styles.css'
 
-type Tab = 'home' | 'cards' | 'people'
+type Tab = 'home' | 'txs' | 'cards' | 'people'
 
 function Shell() {
   const { status } = useStore()
@@ -22,6 +23,7 @@ function Shell() {
   const [entry, setEntry] = useState<{ open: boolean; account?: string }>({ open: false })
   const [accForm, setAccForm] = useState<{ open: boolean; kind: 'checking' | 'credit_card' }>({ open: false, kind: 'credit_card' })
   const [settings, setSettings] = useState(false)
+  const [txAccount, setTxAccount] = useState<string | null>(null)
 
   if (status === 'loading') return <div className="splash"><StarMark /></div>
   if (status === 'anon') return <Login />
@@ -34,7 +36,13 @@ function Shell() {
       {detail ? (
         <CardDetail accountId={detail} onBack={() => setDetail(null)} />
       ) : tab === 'home' ? (
-        <Home go={setTab} onSettings={() => setSettings(true)} onAddAccount={openAccForm} />
+        <Home
+          go={(t) => { if (t === 'txs') setTxAccount(null); setTab(t) }}
+          onOpenAccount={(id) => { setTxAccount(id); setTab('txs') }}
+          onSettings={() => setSettings(true)} onAddAccount={openAccForm}
+        />
+      ) : tab === 'txs' ? (
+        <Transactions accountId={txAccount} onAccountChange={setTxAccount} />
       ) : tab === 'cards' ? (
         <Cards onOpen={setDetail} onAdd={openEntry} onNewCard={() => openAccForm('credit_card')} />
       ) : (
@@ -45,13 +53,14 @@ function Shell() {
         <div className="nav-pill">
           {([
             ['home', IconHome, 'Home'],
+            ['txs', IconList, 'Lançamentos'],
             ['cards', IconWallet, 'Cartões'],
             ['people', IconPeople, 'Pessoas'],
           ] as const).map(([id, Icon, label]) => (
             <button
               key={id}
               className={tab === id && !detail ? 'on' : ''}
-              onClick={() => { setTab(id); setDetail(null) }}
+              onClick={() => { if (id === 'txs') setTxAccount(null); setTab(id); setDetail(null) }}
               aria-label={label}
             >
               <Icon size={20} />

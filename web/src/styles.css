@@ -11,7 +11,8 @@
   --accent-soft: #232a18;
   --gold: #e6c36a;          /* estrela de Vênus / a receber */
   --green: #a3b46a;
-  --red: #e0614c;
+  --red: #e8338a;           /* vermelho bissexual (magenta) — despesas */
+  --red-strong: #d60270;    /* mesma cor, cheia: fundos e gráfico */
   --radius: 16px;
   color-scheme: dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -81,7 +82,7 @@ input[type='date'] { color-scheme: dark; }
 .seg button.on { background: var(--text); color: #111; }
 .seg.wide { display: flex; }
 .seg.wide button { flex: 1; padding: 9px; font-size: 14px; }
-.seg.wide button.on { background: var(--red); color: #fff; }
+.seg.wide button.on { background: var(--red-strong); color: #fff; }
 .seg.wide button.on.income { background: var(--green); color: #111; }
 
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -141,7 +142,10 @@ input[type='date'] { color-scheme: dark; }
 .tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .tx-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); display: grid; place-items: center; font-size: 18px; }
 .tx-main { flex: 1; display: grid; gap: 3px; min-width: 0; }
-.tx-main small { color: var(--accent); font-size: 12px; display: flex; align-items: center; gap: 4px; }
+.tx-main small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.tx-main small svg { vertical-align: -2px; margin-right: 2px; }
+.tx-main small.split { color: var(--accent); }
+.tx-desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tx b { font-variant-numeric: tabular-nums; }
 
 /* pessoas */
@@ -154,9 +158,9 @@ input[type='date'] { color-scheme: dark; }
 .charge-sheet .charge-card { max-width: 100%; }
 
 /* nav inferior */
-.bottom-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 16px); width: min(480px, 100%); padding: 0 18px; display: flex; gap: 10px; z-index: 10; }
+.bottom-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); width: min(480px, 100%); padding: 0 18px; display: flex; gap: 10px; z-index: 10; }
 .nav-pill { flex: 1; display: flex; justify-content: space-around; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px; }
-.nav-pill button { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; color: var(--text); font-size: 12px; font-weight: 600; }
+.nav-pill button { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 999px; color: var(--text); font-size: 12px; font-weight: 600; }
 .nav-pill button.on { background: var(--green); color: #1c2410; }
 .fab { width: 58px; height: 58px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; }
 
@@ -207,3 +211,18 @@ input[type='date'] { color-scheme: dark; }
 .shared-page { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; }
 .shared-page .btn-primary { max-width: 360px; }
 button:disabled { opacity: .6; }
+
+/* ---- extrato ---- */
+.month-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.month-totals div { display: grid; gap: 2px; }
+.month-totals span { font-size: 12px; color: var(--muted); }
+.month-totals b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.recent { display: grid; gap: 4px; }
+.link-sm { color: var(--accent); font-size: 13px; font-weight: 600; }
+.account-tile { text-align: left; }
+
+/* iPhone com app instalado (status bar translúcida): sem isso o iOS deixa
+   uma faixa vazia embaixo, do tamanho da barra de status */
+@media (display-mode: standalone) {
+  html { min-height: calc(100% + env(safe-area-inset-top)); }
+}

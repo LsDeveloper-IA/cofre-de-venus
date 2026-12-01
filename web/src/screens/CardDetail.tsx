@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { IconChevron, IconDots, IconSplit } from '../components/icons'
+import { IconChevron, IconDots } from '../components/icons'
+import { TxList } from '../components/TxList'
 import { addMonths, currentInvoice, invoiceTxs, monthLabel, myShare, useStore } from '../data/store'
 import { formatBRL } from '../lib/split'
 
 export function CardDetail({ accountId, onBack }: { accountId: string; onBack: () => void }) {
-  const { state, deleteTx } = useStore()
+  const { state } = useStore()
   const card = state.accounts.find((a) => a.id === accountId)
   const [month, setMonth] = useState(() => (card ? currentInvoice(card) : ''))
   if (!card) return null
 
-  const icon = (id: string | null) => state.categories.find((c) => c.id === id)?.icon ?? '📦'
   const txs = invoiceTxs(state.txs, card, month).sort((a, b) => b.date.localeCompare(a.date))
   const total = txs.reduce((s, t) => s + t.totalCents, 0)
   const mine = txs.reduce((s, t) => s + myShare(t), 0)
@@ -17,7 +17,6 @@ export function CardDetail({ accountId, onBack }: { accountId: string; onBack: (
   const due = `${String(card.dueDay).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`
   const isOpen = month >= currentInvoice(card)
 
-  const groups = txs.reduce<Record<string, typeof txs>>((g, t) => ((g[t.date] ??= []).push(t), g), {})
 
   return (
     <div className="screen detail">
@@ -44,29 +43,7 @@ export function CardDetail({ accountId, onBack }: { accountId: string; onBack: (
         )}
       </div>
 
-      {txs.length === 0 && <p className="empty">Nenhuma despesa nesta fatura.</p>}
-
-      {Object.entries(groups).map(([date, items]) => (
-        <section key={date} className="tx-group">
-          <h3>{new Date(date + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-          {items.map((t) => (
-            <div className="tx" key={t.id}>
-              <span className="tx-icon">{icon(t.categoryId)}</span>
-              <div className="tx-main">
-                <span>{t.description}</span>
-                {t.shares.length > 1 && (
-                  <small><IconSplit /> dividido em {t.shares.length} · sua parte {formatBRL(myShare(t))}</small>
-                )}
-              </div>
-              <b>{formatBRL(t.totalCents)}</b>
-              <button
-                className="tx-del" aria-label="Excluir"
-                onClick={() => { if (confirm(`Excluir "${t.description}"?`)) deleteTx(t.id) }}
-              >×</button>
-            </div>
-          ))}
-        </section>
-      ))}
+      <TxList txs={txs} empty="Nenhuma despesa nesta fatura." />
     </div>
   )
 }

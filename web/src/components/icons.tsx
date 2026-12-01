@@ -36,3 +36,6 @@ export const IconDots = ({ size = 20, vertical = false }: P & { vertical?: boole
 export const IconSplit = ({ size = 14 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" {...base} strokeWidth={2}><circle cx="8" cy="8" r="3" /><circle cx="16" cy="16" r="3" /><path d="M19 5 5 19" /></svg>
 )
+export const IconList = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></svg>
+)

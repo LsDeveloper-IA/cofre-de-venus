@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Donut } from '../components/Donut'
+import { TxList } from '../components/TxList'
 import { IconBell, IconChevron, IconIn, IconOut, IconPlus } from '../components/icons'
 import { accountBalance, openBalances, todayIso, useStore, type Tx } from '../data/store'
 import { formatBRL } from '../lib/split'
 
 type Period = 'hoje' | 'mes'
 
-export function Home({ go, onSettings, onAddAccount }: {
-  go: (tab: 'cards' | 'people') => void
+export function Home({ go, onOpenAccount, onSettings, onAddAccount }: {
+  go: (tab: 'cards' | 'people' | 'txs') => void
+  onOpenAccount: (accountId: string) => void
   onSettings: () => void
   onAddAccount: (kind: 'checking' | 'credit_card') => void
 }) {
@@ -32,6 +34,7 @@ export function Home({ go, onSettings, onAddAccount }: {
   const owed = openBalances(state)
   const owedTotal = owed.reduce((s, o) => s + o.cents, 0)
   const firstName = state.userName.split(' ')[0]
+  const recent = [...state.txs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
 
   return (
     <div className="screen">
@@ -47,10 +50,10 @@ export function Home({ go, onSettings, onAddAccount }: {
 
       <div className="accounts-row">
         {checking.map((a) => (
-          <div className="tile account-tile" key={a.id}>
+          <button className="tile account-tile" key={a.id} onClick={() => onOpenAccount(a.id)}>
             <div className="tile-top"><span>{a.name}</span><IconChevron size={14} /></div>
             <b className="money-green">{formatBRL(accountBalance(state, a))}</b>
-          </div>
+          </button>
         ))}
         <button className="tile account-tile add-tile" onClick={() => onAddAccount('checking')}>
           <IconPlus size={18} /><span>Conta</span>
@@ -80,16 +83,16 @@ export function Home({ go, onSettings, onAddAccount }: {
           <b className="money-red">{formatBRL(cardSpend)}</b>
         </button>
         <div className="stack-2">
-          <div className="tile income-tile">
+          <button className="tile income-tile" onClick={() => go('txs')}>
             <IconIn />
             <span>Receitas</span>
             <b>{formatBRL(income)}</b>
-          </div>
-          <div className="tile expense-tile">
+          </button>
+          <button className="tile expense-tile" onClick={() => go('txs')}>
             <IconOut />
             <span>Despesas</span>
             <b>{formatBRL(expenses)}</b>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -104,6 +107,16 @@ export function Home({ go, onSettings, onAddAccount }: {
         </div>
         <IconChevron />
       </button>
+
+      {recent.length > 0 && (
+        <section className="recent">
+          <div className="section-head">
+            <span>Últimos lançamentos</span>
+            <button className="link-sm" onClick={() => go('txs')}>Ver todos</button>
+          </div>
+          <TxList txs={recent} showAccount signed empty="" />
+        </section>
+      )}
     </div>
   )
 }

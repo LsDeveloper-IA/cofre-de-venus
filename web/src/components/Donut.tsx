@@ -1,4 +1,4 @@
-export function Donut({ value, size = 112, stroke = 14, color = 'var(--red)' }: {
+export function Donut({ value, size = 112, stroke = 14, color = 'var(--red-strong)' }: {
   value: number // 0..1
   size?: number
   stroke?: number
