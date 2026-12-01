@@ -7,12 +7,12 @@
   --text: #eef0ea;
   --muted: #9ba191;
   --accent: #a3b46a;        /* verde musgo claro: textos/destaques no escuro */
-  --accent-strong: #5e6b3a; /* verde musgo: botões */
+  --accent-strong: #5f673e; /* Pantone 18-0328 Cedar Green: botões */
   --accent-soft: #232a18;
   --gold: #e6c36a;          /* estrela de Vênus / a receber */
   --green: #a3b46a;
-  --red: #e8338a;           /* vermelho bissexual (magenta) — despesas */
-  --red-strong: #d60270;    /* mesma cor, cheia: fundos e gráfico */
+  --red: #d95a63;           /* Sceptre Red clareado p/ leitura em fundo escuro — valores de despesa */
+  --red-strong: #78151d;    /* Pantone 20-0076 Sceptre Red: fundos e gráfico */
   --radius: 16px;
   color-scheme: dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
