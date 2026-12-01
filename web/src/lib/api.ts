@@ -72,6 +72,7 @@ export const api = {
   archiveAccount: (id: string) => req(`/accounts/${id}`, { method: 'DELETE' }),
   createPerson: (name: string) => req<Person>('/people', { json: { name } }),
   createTx: (t: Omit<Tx, 'id' | 'shares'> & { shares: Share[] }) => req<{ id: string }>('/transactions', { json: t }),
+  updateTx: (id: string, t: Omit<Tx, 'id' | 'shares'> & { shares: Share[] }) => req(`/transactions/${id}`, { method: 'PATCH', json: t }),
   deleteTx: (id: string) => req(`/transactions/${id}`, { method: 'DELETE' }),
   settlePerson: (id: string) => req(`/people/${id}/settle`, { json: {} }),
   shareLink: (personId: string) => req<{ token: string }>(`/people/${personId}/share-link`, { json: {} }),

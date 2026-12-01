@@ -1,5 +1,5 @@
 import { IconSplit } from './icons'
-import { myShare, useStore, type Tx } from '../data/store'
+import { myShare, useEditTx, useStore, type Tx } from '../data/store'
 import { formatBRL } from '../lib/split'
 
 /** Lista de lançamentos agrupada por dia (usada no extrato e na fatura). */
@@ -9,7 +9,8 @@ export function TxList({ txs, showAccount = false, signed = false, empty }: {
   signed?: boolean // mostra − / + e cor por tipo (extrato)
   empty: string
 }) {
-  const { state, deleteTx } = useStore()
+  const { state } = useStore()
+  const openEdit = useEditTx()
   const icon = (id: string | null) => state.categories.find((c) => c.id === id)?.icon ?? '📦'
   const accName = (id: string) => state.accounts.find((a) => a.id === id)?.name ?? ''
 
@@ -29,24 +30,20 @@ export function TxList({ txs, showAccount = false, signed = false, empty }: {
               t.shares.length > 1 && `dividido em ${t.shares.length} · sua parte ${formatBRL(myShare(t))}`,
             ].filter(Boolean)
             return (
-              <div className="tx" key={t.id}>
+              <button className="tx" key={t.id} onClick={() => openEdit(t)} aria-label={`Editar ${t.description}`}>
                 <span className="tx-icon">{icon(t.categoryId)}</span>
-                <div className="tx-main">
+                <span className="tx-main">
                   <span className="tx-desc">{t.description}</span>
                   {meta.length > 0 && (
                     <small className={t.shares.length > 1 ? 'split' : ''}>
                       {t.shares.length > 1 && <IconSplit />} {meta.join(' · ')}
                     </small>
                   )}
-                </div>
+                </span>
                 <b className={signed ? (t.kind === 'income' ? 'money-green' : 'money-red') : ''}>
                   {signed ? (t.kind === 'income' ? '+ ' : '− ') : ''}{formatBRL(t.totalCents)}
                 </b>
-                <button
-                  className="tx-del" aria-label={`Excluir ${t.description}`}
-                  onClick={() => { if (confirm(`Excluir "${t.description}"?`)) deleteTx(t.id) }}
-                >×</button>
-              </div>
+              </button>
             )
           })}
         </section>

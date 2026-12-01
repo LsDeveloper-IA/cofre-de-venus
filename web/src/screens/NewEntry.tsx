@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { todayIso, useStore } from '../data/store'
+import { todayIso, useStore, type Tx } from '../data/store'
 import { formatBRL, parseBRL, splitEqual } from '../lib/split'
 
-/** Folha do botão "+": despesa ou receita, com divisão entre pessoas. */
-export function NewEntry({ open, onClose, defaultAccount, onNeedAccount }: {
+/** Folha do botão "+" e da edição: despesa ou receita, com divisão entre pessoas. */
+export function NewEntry({ open, onClose, defaultAccount, editing, onNeedAccount }: {
   open: boolean
   onClose: () => void
   defaultAccount?: string
+  editing?: Tx | null
   onNeedAccount: () => void
 }) {
-  const { state, addTx, addPerson } = useStore()
+  const { state, addTx, editTx, deleteTx, addPerson } = useStore()
   const [kind, setKind] = useState<'expense' | 'income'>('expense')
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
@@ -23,16 +24,40 @@ export function NewEntry({ open, onClose, defaultAccount, onNeedAccount }: {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // ao abrir: pré-seleciona a conta/cartão de onde veio
+  // ao abrir: preenche com o lançamento em edição, ou pré-seleciona a conta de onde veio
   const [lastOpen, setLastOpen] = useState(false)
   if (open !== lastOpen) {
     setLastOpen(open)
-    if (open) {
+    if (open && editing) {
+      const people = editing.shares.filter((s) => s.personId).map((s) => s.personId!)
+      setKind(editing.kind)
+      setAmount((editing.totalCents / 100).toFixed(2).replace('.', ','))
+      setDescription(editing.description)
+      setAccountId(editing.accountId)
+      setCategoryId(editing.categoryId)
+      setDate(editing.date)
+      setSplit(people.length > 0)
+      setWith(new Set(people))
+      setError('')
+    } else if (open) {
       const fallback = state.accounts.find((a) => a.kind === 'credit_card') ?? state.accounts[0]
+      setKind('expense'); setAmount(''); setDescription(''); setCategoryId(null)
+      setSplit(false); setWith(new Set()); setError('')
       setAccountId(defaultAccount ?? fallback?.id ?? '')
       setDate(todayIso())
     }
   }
+
+  // divisão personalizada (não igual) seria refeita em partes iguais ao salvar
+  const customSplit = (() => {
+    if (!editing || editing.shares.length < 2) return false
+    const ids = [null, ...editing.shares.filter((s) => s.personId).map((s) => s.personId)]
+    const eq = splitEqual(editing.totalCents, ids)
+    return editing.shares.some((s) => eq.find((e) => e.personId === s.personId)?.amountCents !== s.amountCents)
+  })()
+  const paidNames = editing
+    ? editing.shares.filter((s) => s.settled && s.personId).map((s) => state.people.find((p) => p.id === s.personId)?.name).filter(Boolean)
+    : []
 
   const accounts = kind === 'income' ? state.accounts.filter((a) => a.kind === 'checking') : state.accounts
   const categories = state.categories.filter((c) => c.kind === kind)
@@ -50,14 +75,21 @@ export function NewEntry({ open, onClose, defaultAccount, onNeedAccount }: {
     const shares = kind === 'expense' && parts && parts.length > 1 ? parts : [{ personId: null, amountCents: cents }]
     setBusy(true)
     try {
-      await addTx({ accountId, kind, description: description.trim(), categoryId, totalCents: cents, date, shares })
-      setAmount(''); setDescription(''); setSplit(false); setWith(new Set()); setCategoryId(null)
+      const data = { accountId, kind, description: description.trim(), categoryId, totalCents: cents, date, shares }
+      if (editing) await editTx(editing.id, data)
+      else await addTx(data)
       onClose()
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setBusy(false)
     }
+  }
+
+  async function remove() {
+    if (!editing || !confirm(`Excluir "${editing.description}"? Não dá para desfazer.`)) return
+    setBusy(true)
+    try { await deleteTx(editing.id); onClose() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
 
   async function onAddPerson() {
@@ -81,6 +113,7 @@ export function NewEntry({ open, onClose, defaultAccount, onNeedAccount }: {
   return (
     <Sheet open={open} onClose={onClose}>
       <div className="entry">
+        {editing && <h2 className="sheet-title">Editar lançamento</h2>}
         <div className="seg wide">
           <button className={kind === 'expense' ? 'on' : ''} onClick={() => { setKind('expense'); setCategoryId(null) }}>Despesa</button>
           <button
@@ -151,8 +184,15 @@ export function NewEntry({ open, onClose, defaultAccount, onNeedAccount }: {
           </div>
         )}
 
+        {editing && split && (paidNames.length > 0 || customSplit) && (
+          <p className="hint left">
+            {paidNames.length > 0 && <>{paidNames.join(', ')} já {paidNames.length > 1 ? 'pagaram' : 'pagou'} e continua{paidNames.length > 1 ? 'm' : ''} como pago. </>}
+            {customSplit && 'Essa divisão tinha valores diferentes por pessoa; ao salvar, ela volta a ser em partes iguais.'}
+          </p>
+        )}
         {error && <p className="error">{error}</p>}
-        <button className="btn-primary" onClick={save} disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
+        <button className="btn-primary" onClick={save} disabled={busy}>{busy ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar'}</button>
+        {editing && <button className="btn-danger" onClick={remove} disabled={busy}>Excluir lançamento</button>}
       </div>
     </Sheet>
   )

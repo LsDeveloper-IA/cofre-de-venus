@@ -17,6 +17,7 @@ interface Store {
   onLoggedIn: () => Promise<void>
   logout: () => Promise<void>
   addTx: (t: Omit<Tx, 'id' | 'shares'> & { shares: Share[] }) => Promise<void>
+  editTx: (id: string, t: Omit<Tx, 'id' | 'shares'> & { shares: Share[] }) => Promise<void>
   deleteTx: (id: string) => Promise<void>
   addPerson: (name: string) => Promise<Person>
   settlePerson: (id: string) => Promise<void>
@@ -48,6 +49,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     onLoggedIn: refresh,
     logout: async () => { await authApi.signOut(); setState(empty); setStatus('anon') },
     addTx: async (t) => { await api.createTx(t); await refresh() },
+    editTx: async (id, t) => { await api.updateTx(id, t); await refresh() },
     deleteTx: async (id) => { await api.deleteTx(id); await refresh() },
     addPerson: async (name) => {
       const p = await api.createPerson(name)
@@ -126,3 +128,7 @@ export const monthLabel = (month: string) => {
 }
 
 export const ACCOUNT_COLORS = ['#5c2d72', '#d93022', '#f2c400', '#ec7000', '#0b6bd3', '#1a1a1a', '#2f7d5b', '#c2185b']
+
+// Abre o formulário de edição de um lançamento (fornecido pelo App)
+export const EditTxContext = createContext<(tx: Tx) => void>(() => {})
+export const useEditTx = () => useContext(EditTxContext)

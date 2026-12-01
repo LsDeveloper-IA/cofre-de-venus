@@ -162,6 +162,18 @@ priv.post('/transactions', async (c) => {
   return c.json({ id }, 201)
 })
 
+priv.patch('/transactions/:id', async (c) => {
+  const b = txSchema.parse(await c.req.json())
+  await asUser(c.get('userId'), (db) =>
+    db.query('select update_transaction($1,$2,$3,$4,$5,$6,$7,$8)', [
+      c.req.param('id'), b.accountId, b.description, b.totalCents, b.date,
+      JSON.stringify(b.shares.map((s) => ({ person_id: s.personId, amount_cents: s.amountCents }))),
+      b.categoryId ?? null, b.kind,
+    ]),
+  )
+  return c.json({ ok: true })
+})
+
 priv.delete('/transactions/:id', async (c) => {
   await asUser(c.get('userId'), (db) => db.query('delete from transactions where id = $1', [c.req.param('id')]))
   return c.json({ ok: true })
@@ -190,6 +202,7 @@ app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status)
   if (err instanceof z.ZodError) return c.json({ error: 'Dados inválidos', issues: err.issues }, 400)
   const pgErr = err as { code?: string; message: string }
+  if (pgErr.code === 'P0002') return c.json({ error: 'Lançamento não encontrado' }, 404)
   if (pgErr.code === '23503') return c.json({ error: 'Conta, categoria ou pessoa não encontrada' }, 400)
   if (pgErr.code === '23505') return c.json({ error: 'Registro duplicado' }, 409)
   if (pgErr.code === '23514' || pgErr.code === '22P02') return c.json({ error: pgErr.message }, 400)

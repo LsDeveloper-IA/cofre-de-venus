@@ -139,7 +139,8 @@ input[type='date'] { color-scheme: dark; }
 .invoice-split b { color: var(--text); font-variant-numeric: tabular-nums; }
 .invoice-split b.money-orange { color: var(--gold); }
 .tx-group h3 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 4px 0 6px; }
-.tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; width: 100%; text-align: left; border-radius: 12px; }
+.tx:active { background: var(--surface); }
 .tx-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); display: grid; place-items: center; font-size: 18px; }
 .tx-main { flex: 1; display: grid; gap: 3px; min-width: 0; }
 .tx-main small { color: var(--muted); font-size: 12px; line-height: 1.35; }
@@ -226,3 +227,7 @@ button:disabled { opacity: .6; }
 @media (display-mode: standalone) {
   html { min-height: calc(100% + env(safe-area-inset-top)); }
 }
+
+/* ---- edição ---- */
+.btn-danger { display: flex; align-items: center; justify-content: center; width: 100%; padding: 14px; border-radius: 999px; font-weight: 600; color: var(--red); border: 1px solid #4a1a1f; }
+.hint.left { text-align: left; line-height: 1.5; }

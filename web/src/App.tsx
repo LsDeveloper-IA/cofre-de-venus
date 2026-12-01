@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { IconHome, IconList, IconPeople, IconPlus, IconWallet } from './components/icons'
 import { StarMark } from './components/Logo'
-import { StoreProvider, useStore } from './data/store'
+import { EditTxContext, StoreProvider, useStore, type Tx } from './data/store'
 import { AccountForm } from './screens/AccountForm'
 import { CardDetail } from './screens/CardDetail'
 import { Cards } from './screens/Cards'
@@ -20,7 +20,7 @@ function Shell() {
   const { status } = useStore()
   const [tab, setTab] = useState<Tab>('home')
   const [detail, setDetail] = useState<string | null>(null)
-  const [entry, setEntry] = useState<{ open: boolean; account?: string }>({ open: false })
+  const [entry, setEntry] = useState<{ open: boolean; account?: string; editing?: Tx }>({ open: false })
   const [accForm, setAccForm] = useState<{ open: boolean; kind: 'checking' | 'credit_card' }>({ open: false, kind: 'credit_card' })
   const [settings, setSettings] = useState(false)
   const [txAccount, setTxAccount] = useState<string | null>(null)
@@ -32,6 +32,7 @@ function Shell() {
   const openAccForm = (kind: 'checking' | 'credit_card') => setAccForm({ open: true, kind })
 
   return (
+    <EditTxContext.Provider value={(tx) => setEntry({ open: true, editing: tx })}>
     <div className="app">
       {detail ? (
         <CardDetail accountId={detail} onBack={() => setDetail(null)} />
@@ -74,13 +75,14 @@ function Shell() {
       </nav>
 
       <NewEntry
-        open={entry.open} defaultAccount={entry.account}
+        open={entry.open} defaultAccount={entry.account} editing={entry.editing}
         onClose={() => setEntry({ open: false })}
         onNeedAccount={() => openAccForm('credit_card')}
       />
       <AccountForm open={accForm.open} kind={accForm.kind} onClose={() => setAccForm((s) => ({ ...s, open: false }))} />
       <Settings open={settings} onClose={() => setSettings(false)} />
     </div>
+    </EditTxContext.Provider>
   )
 }
 

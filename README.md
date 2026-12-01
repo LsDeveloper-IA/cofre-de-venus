@@ -124,6 +124,6 @@ Garantido no banco, não só no front:
 
 ## Próximos passos
 
-- Editar lançamento; parcelamento (10x); divisão por valor fixo na UI (`splitWithFixed` já existe)
+- Parcelamento (10x); divisão por valor fixo na UI (`splitWithFixed` já existe)
 - Relatório por categoria (gasto real) e histórico de quem já pagou
 - Esqueci a senha (precisa de envio de e-mail — ex.: Resend no plano grátis)
